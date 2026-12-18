@@ -1,0 +1,11 @@
+{
+  "appId": "nz.co.leafland.treefinder",
+  "appName": "Tree Finder",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  },
+  "android": {
+    "backgroundColor": "#24603a"
+  }
+}

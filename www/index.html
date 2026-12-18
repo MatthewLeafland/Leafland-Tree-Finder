@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leafland Tree Finder</title>
+<meta name="claude:search" content="A stock finder for a tree nursery. Search a tree by name, pick grade, height and standard, and the matching blocks light up on maps of three nursery sites with quantities and ready dates. Green, blue and red show available, in production and not saleable stock.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f5f0;--card:#fff;--ink:#17231a;--mut:#6b776c;--line:#e0e6dc;--brand:#24603a;
+--av:#22a447;--pr:#2f7de1;--ns:#e03b3b;--blk:#eef1ea;--blkline:#c9d2c3;--warn:#b36b00}
+*{box-sizing:border-box}
+body{margin:0;font-family:'DM Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select{font:inherit;color:#17231a;-webkit-text-fill-color:#17231a}
+header{background:var(--brand);color:#fff;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 10px) 14px 10px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30}
+header h1{margin:0;font-size:17px;flex:1}
+.hbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;-webkit-text-fill-color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+.hbtn b{background:#fff;color:var(--brand);-webkit-text-fill-color:var(--brand);border-radius:999px;padding:0 7px;margin-left:4px}
+main{max-width:1100px;margin:0 auto;padding:12px}
+.card,.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.step h3,.card h3{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);display:flex;gap:8px;align-items:center}
+.step h3 i{font-style:normal;background:var(--brand);color:#fff;border-radius:50%;width:20px;height:20px;display:inline-grid;place-items:center;font-size:11px}
+.step.off{opacity:.45;pointer-events:none}
+#q{width:100%;caret-color:#24603a;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);outline:none;background:#fafbf8}
+#q:focus{border-color:var(--brand)}
+#q::placeholder{color:#8a948b;-webkit-text-fill-color:#8a948b}
+#sugg{margin-top:6px;max-height:42vh;overflow-y:auto}
+.s{padding:9px 10px;border-radius:9px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.s:hover{background:#eef5ef}
+.s b{display:block;font-size:15px}.s small{color:var(--mut)}
+.s .cnt{font-size:12px;color:var(--mut);white-space:nowrap}
+.s.bs{background:#f0f6f1;border:1px dashed #9fc2a8;margin-bottom:4px}
+#quick{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.qrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mut)}
+.chip{border:1px solid var(--line);background:#fafbf8;border-radius:999px;padding:5px 10px;font-size:13px;cursor:pointer}
+.chosen{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chosen b{font-size:16px}.chosen small{color:var(--mut);display:block}
+.chosen .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.link{font-size:13px;color:var(--brand);-webkit-text-fill-color:#24603a;background:none;border:0;cursor:pointer;text-decoration:underline;padding:0}
+a.link{display:inline-block}
+.star{background:none;border:0;font-size:22px;cursor:pointer;line-height:1;color:#c5ccc3;-webkit-text-fill-color:#c5ccc3;padding:0 2px}
+.star.on{color:#e8a800;-webkit-text-fill-color:#e8a800}
+.pills{display:flex;flex-wrap:wrap;gap:7px}
+.pill{font-size:14px;border:1.5px solid var(--line);background:#fafbf8;border-radius:999px;padding:7px 13px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.pill small{color:var(--mut);-webkit-text-fill-color:var(--mut);font-size:11px}
+.pill.on{background:var(--brand);border-color:var(--brand);color:#fff;-webkit-text-fill-color:#fff}.pill.on small{color:#cfe6d6;-webkit-text-fill-color:#cfe6d6}
+.dots{display:inline-flex;gap:2px}.dots span{width:7px;height:7px;border-radius:50%}
+#summary{display:none}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+@media(max-width:380px){.sum b{font-size:17px!important}.sum small{font-size:11px!important}}
+#totals .sum div{cursor:pointer;border:0;text-align:left;font:inherit;color:#fff;-webkit-text-fill-color:#fff}
+#totals .sum div.on{outline:3px solid #17231a;outline-offset:1px}
+#totlist{max-height:55vh;overflow-y:auto}
+.pill .oh{font-size:11px;font-weight:700;color:#8a5a00;-webkit-text-fill-color:#8a5a00;background:#fff1cc;border-radius:999px;padding:1px 6px}
+.sum div{border-radius:10px;padding:8px 10px;color:#fff}
+.sum b{font-size:20px;display:block}.sum small{font-size:12px;opacity:.9}
+.price{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin:-2px 0 10px;color:var(--mut)}
+.price b{color:var(--ink);font-size:16px}
+.pill em.pp{font-style:normal;font-size:12px;font-weight:700;color:var(--brand);-webkit-text-fill-color:var(--brand)}.pill.on em.pp{color:#fff;-webkit-text-fill-color:#fff}
+.s .from{display:block;text-align:right;font-weight:700;color:var(--brand);font-size:13px}
+.hint{font-size:13px;color:var(--warn);padding:4px 10px}
+.addrow{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.addrow input{width:80px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:15px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;cursor:pointer;font-size:14px;font-weight:500}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff;-webkit-text-fill-color:#fff}
+.btn.sm{padding:5px 9px;font-size:13px}
+.lr{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.lr:last-child{border-bottom:0}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
+.lr .code{font-weight:700;min-width:70px}
+.lr .w{color:var(--mut);font-size:12px;flex:1}
+.lr .q{font-weight:700}
+.lr.hid{display:none}
+.mapwrap{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.mapbar{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap}
+.legend{display:flex;gap:8px;font-size:12px;color:var(--mut);flex-wrap:wrap;align-items:center}
+.fchip{display:flex;align-items:center;gap:5px;border:1.5px solid var(--line);border-radius:999px;padding:4px 10px 4px 6px;cursor:pointer;background:#fff;font-size:13px}
+.fchip i{width:13px;height:13px;border-radius:4px;display:inline-block}
+.legend span{display:flex;align-items:center;gap:4px}.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.map{display:block;width:100%;height:auto;background:#fbfcfa}
+#maps{display:flex;flex-direction:column;gap:12px}
+.mapwrap.has{border:2px solid #24603a;box-shadow:0 4px 18px rgba(36,96,58,.18)}
+.mname{font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+.mbadge{font-size:12px;font-weight:700;color:#fff;background:#24603a;border-radius:999px;padding:3px 10px;display:none}
+.mapwrap.has .mbadge{display:inline-block}
+.mapwrap.whole .map{background:#eef7f0}
+.mainlegend{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.blk{fill:var(--blk);stroke:var(--blkline);stroke-width:2;cursor:pointer;transition:fill .25s,stroke .25s}
+.blk:hover{stroke:var(--brand);stroke-width:3}
+.blk.dim{fill:#f1f3ef;stroke:#dde3d8}
+.blk.lit{stroke:#0f1a12;stroke-width:4}
+.blk.pick{stroke:#e8a800;stroke-width:8}
+.bl{font-family:'DM Sans',sans-serif;font-weight:700;fill:#2b3a2f;paint-order:stroke;stroke:#eef1ea;stroke-width:4px;stroke-linejoin:round;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.bl.lit{fill:#fff;stroke:rgba(0,0,0,.45);stroke-width:4px}
+.bl.ln{fill:#3d6b4a;font-weight:500;font-style:italic}
+.rw{font-family:'DM Sans',sans-serif;font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:4px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.blk.line{fill:#b9c9b4;stroke:#8fa58a;stroke-width:1.5}
+.blk.line.dim{fill:#dfe5da;stroke:#cfd8ca}
+.qt{font-family:'DM Sans',sans-serif;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:#fff}
+.qtb{fill:#17231a;stroke:#fff;stroke-width:3}
+.stop{fill:#e8a800;stroke:#fff;stroke-width:3}
+#blockpanel{display:none;margin-top:10px}
+.bp{font-size:13px;padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;cursor:pointer}
+.bp:last-child{border-bottom:0}
+details{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:13px}
+summary{cursor:pointer;font-weight:700}
+.ulist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ulist span{background:#f2f2f2;border-radius:6px;padding:3px 7px}
+.chk h4{margin:12px 0 4px;font-size:13px}
+.chk .it{padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:8px}
+.chk .it:hover{color:var(--brand)}
+.chk .it span:last-child{margin-left:auto;font-weight:700;color:var(--warn);white-space:nowrap}
+/* pick list */
+#pick{display:none}
+.pi{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pi .nm{flex:1;cursor:pointer}.pi .nm small{display:block;color:var(--mut)}
+.pi input{width:64px;padding:6px;border:1px solid var(--line);border-radius:8px}
+.pi .x{background:none;border:0;font-size:20px;cursor:pointer;color:#a33;-webkit-text-fill-color:#a33}
+.pbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.route{margin-top:10px}
+.rs{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:flex-start}
+.rs .n{background:#e8a800;color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.rs .site{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.short{color:var(--ns);font-weight:700}
+/* upload */
+#upl{display:none}
+#upl .drop{border:2px dashed #b9c9b4;border-radius:12px;padding:18px;text-align:center;color:var(--mut);cursor:pointer;display:block}
+#uplmsg{margin-top:10px;font-size:14px}
+.src{font-size:12px;color:var(--mut);margin-top:6px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#17231a;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
+.toast.on{opacity:.95}
+/* live sheet */
+.live{display:flex;align-items:center;gap:6px;font-size:12px;opacity:.9;white-space:nowrap}
+.live i{width:8px;height:8px;border-radius:50%;background:#cfe6d6;display:inline-block}
+.live.ok i{background:#5fe08a;box-shadow:0 0 0 3px rgba(95,224,138,.25)}
+.live.old i{background:#ffb84d}.live.err i{background:#ff7a7a}
+#srcbar{display:none;background:#fff6e5;border:1px solid #f1d39b;color:#6b4a00;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+#srcbar .link{color:#6b4a00;-webkit-text-fill-color:#6b4a00}
+#srcbox label{display:block;font-weight:700;margin:6px 0 4px}
+#srcbox input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font-size:15px}
+#srcbox .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cols{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cols span{background:#eef5ef;border-radius:6px;padding:3px 7px}
+.cols span.miss{background:#fdecec;color:#a33}
+.warn{color:var(--warn);margin-top:6px}
+</style>
+</head>
+<body>
+<header><h1>Leafland Tree Finder</h1><span class="live" id="live"><i></i><span id="liveTxt">Loading…</span></span><button class="hbtn" id="refresh" title="Reload the stock sheet">↻ Refresh</button></header>
+<main>
+  <div id="srcbar"></div>
+  <div class="step" id="st1"><h3><i>1</i>Tree name</h3>
+    <div id="chosenBox" class="chosen" style="display:none"><div><b id="chN"></b><small id="chC"></small></div><button class="link" id="chg">Change</button></div>
+    <div id="nameBox"><input id="q" type="search" placeholder="Type a tree name. Spelling doesn't need to be right" autocomplete="off"><div id="sugg"></div></div>
+  </div>
+  <div class="step off" id="st2"><h3><i>2</i>Grade</h3><div class="pills" id="grades"></div></div>
+  <div class="step off" id="st3"><h3><i>3</i>Height</h3><div class="pills" id="heights"></div></div>
+  <div class="step off" id="st4"><h3><i>4</i>Standard</h3><div class="pills" id="stds"></div></div>
+  <div class="step" id="totals"><h3>Whole nursery · from the stock sheet</h3><div class="sum" id="totsum"></div><div id="totlist"></div></div>
+  <div class="step" id="summary"></div>
+  <div class="legend mainlegend"><span><i style="background:var(--av)"></i>Available</span><span><i style="background:var(--pr)"></i>In production</span><span><i style="background:var(--ns)"></i>N/S</span><span style="margin-left:auto">Tap a block to see what's in it</span></div>
+  <svg width="0" height="0" style="position:absolute"><defs id="pdefs"></defs></svg>
+  <div id="maps"></div>
+  <div class="step" id="blockpanel"></div>
+  <details><summary>Locations not on the map yet</summary><div id="unklist"></div></details>
+  <details id="srcdet"><summary>Stock sheet connection</summary><div id="srcbox">
+    <div id="srcinfo"></div>
+    <div id="srcform"><label for="sheetUrl">Google Sheet link</label>
+    <input id="sheetUrl" type="url" placeholder="Paste the stock sheet's link (Publish to web → CSV works best)" autocomplete="off">
+    <div class="row"><button class="btn pri" id="saveSrc">Save &amp; load</button><button class="btn" id="clearSrc">Use default</button></div></div>
+  </div></details>
+</main>
+<div class="toast" id="toast"></div>
+<script src="maps.js"></script>
+<script>
+/* ======== SETTINGS: paste the stock sheet link between the quotes ========
+   Best: in Google Sheets, File → Share → Publish to web → pick the stock tab → CSV → Publish, and paste that link.
+   An ordinary share link ("Anyone with the link can view") also works.
+   An Apps Script web-app link (…/exec) works too. See README.md. */
+const STOCK_SHEET_URL='https://docs.google.com/spreadsheets/d/1NfLJv1eXqQ9VAFjwxAa3BZ_twVncKnpDYhCTr8u1GyE/edit#gid=340866825';
+const AUTO_REFRESH_MIN=5;      // reload the sheet every N minutes while the app is open
+const SNAPSHOT_FILE='snapshot.js'; // offline fallback; set to '' to turn off
+/* ========================================================================= */
+const MAPS=window.MAPS;
+const COL={av:'#22a447',pr:'#2f7de1',ns:'#e03b3b',oh:'#c98a00'}, LABEL={av:'Available',pr:'In production',ns:'N/S',oh:'On hold'};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+/* ---------- block resolver ---------- */
+const BLOCK={}; MAPS.forEach(m=>Object.keys(m.blocks).forEach(k=>BLOCK[k]=m.key));
+const MAPNAME=Object.fromEntries(MAPS.map(m=>[m.key,m.name]));
+const ALIAS={HSC:'HC',HSD:'HD',HDT:'HTD',HTDB:'HTD',AH:'AHDG',AHEDGE:'AHDG',AHDGE:'AHDG',AAHDGE:'AAHDG',ABH:'AAHDG',ABHDG:'AAHDG',AAHEDGE:'AAHDG',
+ BHDGE:'BHDG',BHEDGE:'BHDG',CHDGE:'CHDG',CHEDGE:'CHDG',BSPHEDGE:'BSPH',BSPHDG:'BSPH',FSBHDG:'FSBH',FSM:'M',DHDG:'DHEDGE',DHDGE:'DHEDGE',DHDEGE:'DHEDGE',DHEDG:'DHEDGE',LKHEDGE:'LKHDG',LKHDGE:'LKHDG',
+ YHD:'YHDG',WHAKAYARD:'WHAKA',FSHDG:'FSH'};
+const APPROX={IFRONT:'I',NSPBACK:'NSP',NSPEND:'NSP',FSAM:'FSA',FSPH:'FSB',YHDG:'Y',YHEDGE:'Y',RSH:'RS'};
+const WHOLE={HEN:'hendersons',HENDERSO:'hendersons',HENDERSON:'hendersons',HENDERSONS:'hendersons',HENDERSONSYARD:'hendersons',HENDERSONYARD:'hendersons',WHAKA:'whaka',
+ ROBERTS:'roberts',ROBERTSL:'roberts',ROBERTSLIN:'roberts',ROBERTSLINE:'roberts',ROBYARD:'roberts',RL:'roberts',RLYARD:'roberts',ROBERTSYARD:'roberts'};
+function resolveCode(c){
+  if(WHOLE[c]) return {code:c,map:WHOLE[c],whole:true};
+  if(c==='CJ') return {code:'CJ',map:'whaka',blocks:['CJA','CJB','CJC','CJD','CJE','CJF','CJG']};
+  const a=ALIAS[c]||c;
+  if(BLOCK[a]) return {code:a,map:BLOCK[a],blocks:[a]};
+  if(APPROX[a]) return {code:APPROX[a],map:BLOCK[APPROX[a]],blocks:[APPROX[a]],approx:true};
+  const m=a.match(/^(.+?)(HDGE|HEDGE|HEDG|HDG|HD|FENCE|FENC|ENDS|H)$/);
+  if(m){const p=ALIAS[m[1]]||m[1]; if(BLOCK[p]) return {code:p,map:BLOCK[p],blocks:[p],approx:true};}
+  return {code:a,unknown:true};
+}
+function parseLoc(raw){
+  let s=(raw||'').toUpperCase().replace(/\bN\/S\b|\bO\/H\b|\bN\/?$/g,' ').replace(/\(.*?\)?$/,' ');
+  s=s.replace(/^([A-Z]+)\s+(HDG|HDGE|HEDGE|HEDG|FENCE|ENDS|YARD)\b/,'$1$2');if(/^ROBERTS?\s*Y/.test(s))s='ROBERTS';
+  const out=[];
+  s.split(/[\/,&+]/).forEach(part=>{
+    part=part.trim();
+    const cj=part.match(/^CJ\s*\d*\s*([A-G])\b/); if(cj){out.push('CJ'+cj[1]);return;}
+    const m=part.match(/^([A-Z]+)/); if(!m) return;
+    const c=m[1]; if((c==='N'&&/^N\s*$/.test(part))||(c==='S'&&part.length<=2)) return;
+    out.push(c);
+  });
+  return [...new Set(out)].map(resolveCode);
+}
+function rowsOf(raw){
+  const s=String(raw||'').toUpperCase().replace(/\(.*?\)/g,' ');
+  const m=s.match(/^[A-Z ]*?(\d+(?:\s*[-–]\s*\d+)?(?:\s*[\/,]\s*\d+(?:\s*[-–]\s*\d+)?)*)/);
+  if(!m) return '';
+  const r=m[1].replace(/\s+/g,'').replace(/-/g,'–').replace(/,/g,'/');
+  return r;
+}
+function statusOf(raw,d){
+  if(/N\s*\/\s*S|N\/\s*$|\bNS\b/i.test(raw)||/^\/?S$/i.test((d||'').trim())) return 'ns';
+  if(/\d|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/i.test(d||'')) return 'pr';
+  return 'av';
+}
+/* ---------- data + index ---------- */
+let T=[];
+let ROWS,SPECIES,SP,BYBLOCK;
+const n0=v=>parseInt(String(v||'').replace(/,/g,''))||0;
+function buildIndex(){
+  ROWS=T.map((t,i)=>{
+    const [n,c,g,r,h,s,rd,ip,ns,oh,ty,locs,w]=t;
+    const L=(locs||[]).map(([l,q,d])=>({raw:l,q:n0(q),d:/^\/?S$|^\)$/.test((d||'').trim())?'':d,st:statusOf(l,d),res:parseLoc(l),rows:rowsOf(l)}));
+    return {i,n,c,g,r,w:w||'',h:(h||'').trim(),s:(s||'').trim(),rd,ip,ns,oh,ty,L,tot:n0(rd)+n0(ip)+n0(ns)+n0(oh)};
+  });
+  SPECIES={};
+  ROWS.forEach(r=>{(SPECIES[r.n]=SPECIES[r.n]||{n:r.n,c:r.c,rows:[],txt:(r.n+' '+r.c).toLowerCase()}).rows.push(r)});
+  SP=Object.values(SPECIES).map(s=>({...s,W:prepWords(s.n).concat(prepWords(s.c)),stock:s.rows.reduce((a,r)=>a+r.L.reduce((b,l)=>b+l.q,0),0)}));
+  BYBLOCK={};
+  ROWS.forEach(r=>r.L.forEach(l=>l.res.forEach(x=>(x.blocks||[]).forEach(k=>(BYBLOCK[k]=BYBLOCK[k]||[]).push([r,l])))));
+}
+buildIndex();
+/* ---------- forgiving search: typos, missing letters, spelling by sound ---------- */
+const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/['’‘"`.]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function phon(w){ // spell it how it sounds, so "fotinia"="photinia", "kofai"="kowhai", "likwidamber"="liquidambar"
+  return w.replace(/^ps|^pn/,m=>m[1]).replace(/^kn|^gn/,'n').replace(/^wr/,'r').replace(/^x/,'z').replace(/^eu/,'u')
+   .replace(/tch/g,'ch').replace(/sch/g,'sk').replace(/ph|wh|gh(?=[^aeiou]|$)/g,m=>m==='gh'?'':'f').replace(/rh/g,'r').replace(/dg/g,'j')
+   .replace(/qu?/g,'k').replace(/ck/g,'k').replace(/c(?=[eiy])/g,'s').replace(/c/g,'k').replace(/x/g,'ks').replace(/z/g,'s')
+   .replace(/mb$/,'m').replace(/y/g,'i').replace(/ee|ea|ie|ei/g,'i').replace(/oo|ou|ew|eu/g,'u').replace(/ae|oe|ai|ay/g,'e').replace(/aw|au/g,'o')
+   .replace(/(.)\1+/g,'$1')}
+const skel=w=>w[0]+w.slice(1).replace(/[aeiou]/g,'');
+// edit distance of t against the best-matching START of w (so half-typed words still match); counts swapped letters as one mistake
+const R0=new Int32Array(64),R1=new Int32Array(64),R2=new Int32Array(64);
+function dlp(t,w){let n=t.length,m=w.length;if(!n)return 0;if(!m)return n;if(m>62)m=62,w=w.slice(0,62);if(n>62)n=62;
+  let pp=R0,p=R1,c=R2;for(let j=0;j<=m;j++)p[j]=j;
+  for(let i=1;i<=n;i++){c[0]=i;const ti=t.charCodeAt(i-1),tp=i>1?t.charCodeAt(i-2):-1;
+    for(let j=1;j<=m;j++){const wj=w.charCodeAt(j-1);let v=p[j]+1;const a=c[j-1]+1;if(a<v)v=a;const d=p[j-1]+(ti===wj?0:1);if(d<v)v=d;
+      if(i>1&&j>1&&ti===w.charCodeAt(j-2)&&tp===wj&&pp[j-2]+1<v)v=pp[j-2]+1;c[j]=v}
+    const x=pp;pp=p;p=c;c=x}
+  let best=p[m];for(let j=Math.max(1,n-2);j<m;j++)if(p[j]<best)best=p[j];return best}
+function tokKey(t){const p=phon(t);return {t,p,k:skel(p)}}
+function wordScore(T,W){ // 0 = perfect, higher = worse
+  const t=T.t;if(W.w.startsWith(t))return 0;
+  if(t.length>=3&&W.w.includes(t))return .12;
+  let sc=dlp(t,W.w)/t.length;if(sc<.1)return sc;
+  const pt=T.p;if(pt.length>=2)sc=Math.min(sc,(W.p.startsWith(pt)?0.05:dlp(pt,W.p)/pt.length*0.9));
+  const st=T.k;if(st.length>=3&&sc>.15)sc=Math.min(sc,(W.k.startsWith(st)?0.15:dlp(st,W.k)/st.length+.12));
+  return sc}
+const okScore=t=>t.length<=2?0:t.length===3?.34:t.length<=5?.41:.46;
+function prepWords(txt){const w=norm(txt).split(' ').filter(Boolean);const all=w.concat(w.slice(1).map((x,i)=>w[i]+x));
+  return all.map(x=>{const p=phon(x);return {w:x,p,k:skel(p)}})}
+function searchSpecies(q){
+  const toks=norm(q).split(' ').filter(Boolean);if(!toks.length)return [];
+  const joined=toks.join('');const out=[],memo={},TK={' ':tokKey(joined)};toks.forEach(t=>TK[t]=tokKey(t));
+  for(const s of SP){
+    let tot=0,miss=0;
+    for(const t of toks){let b=9;const M=memo[t]||(memo[t]=new Map());for(const W of s.W){let v=M.get(W.w);if(v===undefined){v=wordScore(TK[t],W);M.set(W.w,v)}if(v<b){b=v;if(!b)break}}
+      if(b<=okScore(t))tot+=b;else{miss++;tot+=1}}
+    if(toks.length>1){let b=9;const M=memo[' ']||(memo[' ']=new Map());for(const W of s.W){let v=M.get(W.w);if(v===undefined){v=wordScore(TK[' '],W);M.set(W.w,v)}if(v<b)b=v}if(b<=Math.min(okScore(joined),.25)&&b+.05<tot/toks.length+miss*.5){tot=(b+.05)*toks.length;miss=0}}
+    if(miss>toks.length/2||(toks.length===1&&miss))continue;
+    out.push({s,score:tot/toks.length+miss*.5})}
+  return out.sort((a,b)=>a.score-b.score||(b.s.stock>0)-(a.s.stock>0)||a.s.n.localeCompare(b.s.n));
+}
+const vis=l=>true;
+/* ---------- three maps ---------- */
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const SHAPE={}, LBLS={}, CEN={}, AREA={}, G={}, CARD={}, FS={};
+const LINES=new Set(['AHDG','BHDG','CHDG','CFENCE','VFENCE','RDR','LEY','DHEDGE','LKHDG','FSBH']);
+const NICE={AHDG:'A hedge',BHDG:'B hedge',CHDG:'C hedge',CFENCE:'C fence',VFENCE:'V fence',RDR:'RDR',LEY:'LEY',DHEDGE:'D hedge',LKHDG:'LK hedge',FSBH:'FSB hedge'};
+const defs=$('pdefs'), mapsEl=$('maps');
+const ORDER=['roberts','whaka','hendersons'];
+ORDER.map(k=>MAPS.find(m=>m.key===k)).forEach(m=>{
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;Object.values(m.blocks).forEach(p=>p.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}));
+  const pad=30;
+  const card=document.createElement('div');card.className='mapwrap';card.dataset.key=m.key;CARD[m.key]=card;
+  card.innerHTML=`<div class="mapbar"><b class="mname">${m.name}</b><span class="mbadge"></span></div>`;
+  const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','map');
+  svg.setAttribute('viewBox',`${x0-pad} ${y0-pad} ${x1-x0+2*pad} ${y1-y0+2*pad}`);svg.style.aspectRatio=`${x1-x0+2*pad}/${y1-y0+2*pad}`;
+  card.appendChild(svg);mapsEl.appendChild(card);
+  const g={blocks:el('g',{},svg),lbl:el('g',{},svg),qty:el('g',{},svg)};G[m.key]=g;
+  Object.entries(m.blocks).forEach(([k,P])=>{
+    const sh=el('polygon',{points:P.map(q=>q.join(',')).join(' '),class:'blk','stroke-linejoin':'round'},g.blocks);
+    sh.addEventListener('click',()=>showBlock(k));SHAPE[k]=sh;
+    let cx=0,cy=0;P.forEach(([x,y])=>{cx+=x;cy+=y});cx/=P.length;cy/=P.length;CEN[k]=[cx,cy];
+    const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]);const bw=Math.max(...xs)-Math.min(...xs),bh=Math.max(...ys)-Math.min(...ys);AREA[k]=[bw,bh];
+    if(LINES.has(k)){sh.classList.add('line');
+      let a=0,best=-1;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const d=Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1]);if(d>best){best=d;a=Math.atan2(P[j][1]-P[i][1],P[j][0]-P[i][0])*180/Math.PI}}
+      if(a>90)a-=180;if(a<-90)a+=180;
+      const t=el('text',{x:cx,y:cy,class:'bl ln','font-size':18,transform:`rotate(${a.toFixed(1)} ${cx} ${cy})`},g.lbl);t.textContent=NICE[k]||k;LBLS[k]=t;FS[k]=18;return;}
+    const vertical=bh>bw*1.8&&bw<70&&k.length>2;
+    const long=vertical?bh:bw, short=vertical?bw:bh;
+    const fs=Math.max(14,Math.min(46,long/(k.length*0.62+0.5),short*0.55));FS[k]=fs;
+    const t=el('text',{x:cx,y:cy,class:'bl','font-size':fs.toFixed(1)},g.lbl);
+    if(vertical) t.setAttribute('transform',`rotate(-90 ${cx} ${cy})`);
+    t.textContent=NICE[k]||k;LBLS[k]=t;
+  });
+});
+/* ---------- painting ---------- */
+function gradFor(parts){
+  const keys=['av','pr','ns'].filter(k=>parts[k]>0||parts[k+'_n']);
+  if(keys.length<=1) return COL[keys[0]||'av'];
+  const id='g_'+keys.join('');if(!document.getElementById(id)){
+    const p=el('pattern',{id,patternUnits:'userSpaceOnUse',width:16*keys.length,height:16*keys.length,patternTransform:'rotate(45)'},defs);
+    keys.forEach((k,i)=>el('rect',{x:i*16,y:0,width:16,height:16*keys.length,fill:COL[k]},p));}
+  return `url(#${id})`;
+}
+function clearMap(){Object.values(SHAPE).forEach(s=>{s.classList.remove('lit','dim','pick');s.style.fill=''});
+  Object.values(LBLS).forEach(t=>t.classList.remove('lit'));Object.values(G).forEach(g=>g.qty.innerHTML='');
+  Object.values(CARD).forEach(c=>{c.classList.remove('has','whole');c.querySelector('.mbadge').textContent=''});
+  ORDER.forEach(k=>mapsEl.appendChild(CARD[k]));}
+function paint(rows,stops){
+  clearMap();
+  const per={},whole={},tot={},rws={};
+  rows.forEach(r=>r.L.forEach(l=>{if(!vis(l))return;l.res.forEach(x=>{
+    if(x.unknown)return;
+    tot[x.map]=(tot[x.map]||0)+(l.q||0);
+    if(x.whole){const o=whole[x.map]=whole[x.map]||{av:0,pr:0,ns:0};o[l.st]+=l.q||0;o[l.st+'_n']=1;return}
+    x.blocks.forEach(b=>{const o=per[b]=per[b]||{av:0,pr:0,ns:0};o[l.st]+=l.q;o[l.st+'_n']=1});
+  })}));
+  const keys=Object.keys(per);
+  if(keys.length||Object.keys(whole).length) Object.values(SHAPE).forEach(s=>s.classList.add('dim'));
+  keys.forEach(b=>{const s=SHAPE[b];const g=G[BLOCK[b]];s.classList.remove('dim');s.classList.add('lit');s.style.fill=gradFor(per[b]);LBLS[b].classList.add('lit');
+    g.blocks.appendChild(s);
+    const[cx,cy]=CEN[b];
+    const t=per[b].av+per[b].pr+per[b].ns;if(t){const r=Math.max(30,Math.min(40,18+String(t).length*8));
+      const oy=cy-Math.min(AREA[b][1]/2-4,40);
+      el('circle',{cx,cy:oy,r,class:stops&&stops[b]?'stop':'qtb'},g.qty);el('text',{x:cx,y:oy,class:'qt','font-size':r*0.95},g.qty).textContent=stops&&stops[b]?stops[b]:t}});
+  const hit=new Set([...keys.map(b=>BLOCK[b]),...Object.keys(whole)]);
+  hit.forEach(k=>{const c=CARD[k];c.classList.add('has');if(whole[k])c.classList.add('whole');
+    const n=keys.filter(b=>BLOCK[b]===k).length;
+    c.querySelector('.mbadge').textContent=(tot[k]||0)+((tot[k]||0)===1?' tree':' trees')+(n?` · ${n} block${n>1?'s':''}`:'')+(whole[k]?' · somewhere in yard':'')});
+  [...ORDER].sort((a,b)=>(hit.has(b)-hit.has(a))||((tot[b]||0)-(tot[a]||0))||ORDER.indexOf(a)-ORDER.indexOf(b)).forEach(k=>mapsEl.appendChild(CARD[k]));
+  return {per,whole};
+}
+/* ---------- search ---------- */
+const qEl=$('q'),sugg=$('sugg'),nameBox=$('nameBox');
+const st2=$('st2'),st3=$('st3'),st4=$('st4'),sumEl=$('summary');
+let cur={sp:null,g:null,h:null,s:null};
+function stDots(rows){const s={av:0,pr:0,ns:0};rows.forEach(r=>r.L.forEach(l=>s[l.st]+=l.q||0));
+  return '<span class="dots">'+['av','pr','ns'].filter(k=>s[k]).map(k=>`<span style="background:${COL[k]}"></span>`).join('')+'</span>'}
+let qT=0;
+qEl.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(runSearch,qEl.value.length<4?40:90)});
+function runSearch(){
+  const raw=qEl.value.trim();
+  if(norm(raw).length<2){sugg.innerHTML='';return}
+  const hits=searchSpecies(raw).slice(0,30);
+  const fuzzyTop=hits.length&&hits[0].score>.13;
+  sugg.innerHTML=(fuzzyTop?`<div class="hint">Showing the closest matches for “${esc(raw)}”</div>`:'')+(hits.map(({s})=>{const pr=priceRange(s.rows,'r');
+    return `<div class="s" data-n="${esc(s.n)}"><div><b>${esc(s.n)}</b><small>${esc(s.c)}</small></div><div class="cnt">${stDots(s.rows)} ${s.stock?s.stock+' in stock':'none listed'}${pr?`<span class="from">${pr.includes('–')?'from '+esc(pr.split('–')[0]):esc(pr)}</span>`:''}</div></div>`}).join('')
+   ||`<div class="s"><small>Nothing close to “${esc(raw)}”. Try just the first few letters, or the common name (e.g. “maple”, “cherry”).</small></div>`);
+}
+sugg.addEventListener('click',e=>{const d=e.target.closest('.s[data-n]');if(d)chooseSpecies(d.dataset.n)});
+function gradeKey(g){const m=g.match(/^P(\d+)/i);if(m)return -1000+ +m[1];const n=parseFloat(g);return isNaN(n)?9999:n}
+function hKey(h){const n=parseFloat(h);return isNaN(n)?9999:n}
+const ohOf=rows=>rows.reduce((a,r)=>a+n0(r.oh),0);
+const sumQ=rows=>rows.reduce((a,r)=>a+r.L.reduce((b,l)=>b+(vis(l)?l.q:0),0),0);
+function chooseSpecies(n,keep){
+  if(!SPECIES[n])return;
+  cur={sp:SPECIES[n],g:null,h:null,s:null};
+  nameBox.style.display='none';$('chosenBox').style.display='flex';$('totals').style.display='none';
+  $('chN').textContent=n;$('chC').textContent=cur.sp.c;
+  const gs={};cur.sp.rows.forEach(r=>(gs[r.g]=gs[r.g]||[]).push(r));
+  const Gs=Object.keys(gs).sort((a,b)=>gradeKey(a)-gradeKey(b));
+  st2.classList.remove('off');st3.classList.add('off');st4.classList.add('off');$('heights').innerHTML='';$('stds').innerHTML='';
+  $('grades').innerHTML=Gs.map(g=>`<button class="pill" data-g="${esc(g)}">${esc(g)} ${stDots(gs[g])}<small>${sumQ(gs[g])}</small>${ohOf(gs[g])?`<span class="oh">${ohOf(gs[g])} O/H</span>`:''}${priceRange(gs[g],'r')?`<em class="pp">${esc(priceRange(gs[g],'r'))}</em>`:''}</button>`).join('');
+  if(keep)return;
+  update();
+  if(Gs.length===1) chooseGrade(Gs[0]);
+}
+$('grades').addEventListener('click',e=>{const b=e.target.closest('.pill');if(b)chooseGrade(b.dataset.g)});
+$('heights').addEventListener('click',e=>{const b=e.target.closest('.pill');if(b){cur.h=b.dataset.h;buildStd()}});
+$('stds').addEventListener('click',e=>{const b=e.target.closest('.pill');if(b){cur.s=b.dataset.s;markPills();update()}});
+function buildStd(keep){
+  let rows=cur.sp.rows.filter(r=>r.g===cur.g);if(cur.h!=='*')rows=rows.filter(r=>r.h===cur.h);
+  const ss={};rows.forEach(r=>(ss[r.s]=ss[r.s]||[]).push(r));
+  const S=Object.keys(ss).sort((a,b)=>hKey(a)-hKey(b));
+  st4.classList.remove('off');
+  $('stds').innerHTML=(S.length>1?`<button class="pill" data-s="*">All standards</button>`:'')+S.map(v=>`<button class="pill" data-s="${esc(v)}">${v?(isNaN(parseFloat(v))?esc(v):esc(v)+' m'):'Not listed'} ${stDots(ss[v])}<small>${sumQ(ss[v])}</small>${ohOf(ss[v])?`<span class="oh">${ohOf(ss[v])} O/H</span>`:''}</button>`).join('');
+  if(keep==null)cur.s=S.length===1?S[0]:'*';else cur.s=keep;
+  markPills();update();
+}
+function chooseGrade(g,keepH,keepS){
+  cur.g=g;cur.h=null;cur.s=null;
+  const rows=cur.sp.rows.filter(r=>r.g===g);const hs={};rows.forEach(r=>(hs[r.h]=hs[r.h]||[]).push(r));
+  const Hs=Object.keys(hs).sort((a,b)=>hKey(a)-hKey(b));
+  st3.classList.remove('off');
+  $('heights').innerHTML=`<button class="pill" data-h="*">All heights</button>`+Hs.map(h=>`<button class="pill" data-h="${esc(h)}">${h?esc(h)+' m':'Height not listed'} ${stDots(hs[h])}<small>${sumQ(hs[h])}</small>${ohOf(hs[h])?`<span class="oh">${ohOf(hs[h])} O/H</span>`:''}</button>`).join('');
+  cur.h=keepH!=null?keepH:(Hs.length===1?Hs[0]:'*');
+  buildStd(keepS);
+}
+function openRow(r){chooseSpecies(r.n,true);chooseGrade(r.g,r.h,r.s);window.scrollTo({top:0,behavior:'smooth'})}
+function openSel(p){if(!SPECIES[p.n])return;chooseSpecies(p.n,true);if(p.g!=null)chooseGrade(p.g,p.h??'*',p.s??'*');else update();window.scrollTo({top:0,behavior:'smooth'})}
+function markPills(){document.querySelectorAll('#grades .pill').forEach(p=>p.classList.toggle('on',p.dataset.g===cur.g));
+  document.querySelectorAll('#heights .pill').forEach(p=>p.classList.toggle('on',p.dataset.h===cur.h));
+  document.querySelectorAll('#stds .pill').forEach(p=>p.classList.toggle('on',p.dataset.s===cur.s))}
+function selRowsOf(p){const sp=SPECIES[p.n];if(!sp)return[];let r=sp.rows;if(p.g!=null)r=r.filter(x=>x.g===p.g);if(p.h!=null&&p.h!=='*')r=r.filter(x=>x.h===p.h);if(p.s!=null&&p.s!=='*')r=r.filter(x=>x.s===p.s);return r}
+function selRows(){return cur.sp?selRowsOf({n:cur.sp.n,g:cur.g,h:cur.h,s:cur.s}):[]}
+function whereOf(l){const res=l.res.find(x=>!x.unknown);return res?(res.whole?'Anywhere in '+MAPNAME[res.map]:res.blocks.map(b=>NICE[b]||b).join(', ')+' · '+MAPNAME[res.map]+(res.approx?' (nearest block)':'')):'Not on the map yet'}
+const money=v=>v?String(v).replace(/\.00$/,''):'';
+const num=v=>parseFloat(String(v||'').replace(/[^0-9.]/g,''));
+function priceRange(rows,k){const v=[...new Set(rows.map(r=>num(r[k])).filter(x=>x>0))].sort((a,b)=>a-b);
+  if(!v.length)return '';const f=x=>'$'+(x%1?x.toFixed(2):x);return v.length===1?f(v[0]):f(v[0])+'–'+f(v[v.length-1])}
+function update(){
+  markPills();$('blockpanel').style.display='none';
+  const rows=selRows();paint(rows);
+  const s={av:0,pr:0,ns:0};const lines=[];
+  rows.forEach(r=>r.L.forEach(l=>{s[l.st]+=l.q;lines.push([r,l])}));
+  sumEl.style.display='block';
+  const title=[cur.g,cur.h&&cur.h!=='*'?cur.h+' m':null,cur.s&&cur.s!=='*'?'Std '+cur.s:null].filter(Boolean).join(' · ')||'All grades';
+  const shown=lines.filter(([r,l])=>vis(l));
+  sumEl.innerHTML=`<h3><i>✓</i>${esc(title)} — ${rows.length} stock line${rows.length===1?'':'s'}</h3>
+   ${priceRange(rows,'r')?`<div class="price"><span>Retail <b>${esc(priceRange(rows,'r'))}</b></span><span>Wholesale <b>${esc(priceRange(rows,'w'))||'—'}</b></span>${cur.g?'':'<span>(pick a grade for one price)</span>'}</div>`:''}
+   <div class="sum"><div style="background:${COL.av}"><b>${s.av}</b><small>Available</small></div><div style="background:${COL.pr}"><b>${s.pr}</b><small>In production</small></div><div style="background:${COL.ns}"><b>${s.ns}</b><small>N/S</small></div><div style="background:${COL.oh}"><b>${rows.reduce((a,r)=>a+n0(r.oh),0)}</b><small>On hold</small></div></div>
+   ${shown.length?shown.map(([r,l])=>{const res=l.res.find(x=>!x.unknown);
+     return `<div class="lr" data-b="${res&&res.blocks?res.blocks[0]:''}"><span class="dot" style="background:${COL[l.st]}"></span><span class="code">${esc(l.raw||'?')}</span><span class="w">${esc(whereOf(l))}${cur.g?'':' · '+esc(r.g)+(num(r.r)?' '+esc(money(r.r)):'')}${l.d?' · ready '+esc(l.d):''}${r.h&&(cur.h==='*'||!cur.h)?' · '+esc(r.h)+'m':''}</span><span class="q">${l.q?'×'+l.q:''}</span></div>`}).join('')
+     :`<div class="lr"><span class="w">${lines.length?'Nothing to show with the current Available / In production / N/S filter.':'No locations listed in the stock sheet for this selection.'}</span></div>`}`;
+  sumEl.querySelectorAll('.lr[data-b]').forEach(d=>{if(d.dataset.b)d.onclick=()=>{const k=d.dataset.b;CARD[BLOCK[k]].scrollIntoView({behavior:'smooth',block:'start'});const sh=SHAPE[k];sh.classList.add('pick');setTimeout(()=>sh.classList.remove('pick'),1800)}});
+}
+function reset(){cur={sp:null,g:null,h:null,s:null};nameBox.style.display='';$('chosenBox').style.display='none';$('totals').style.display='';
+  st2.classList.add('off');st3.classList.add('off');st4.classList.add('off');$('stds').innerHTML='';$('grades').innerHTML='';$('heights').innerHTML='';
+  sumEl.style.display='none';$('blockpanel').style.display='none';clearMap();qEl.value='';sugg.innerHTML='';qEl.focus()}
+$('chg').onclick=reset;
+/* ---------- tap a block ---------- */
+function showBlock(k,scroll){
+  const bp=$('blockpanel');Object.values(SHAPE).forEach(s=>s.classList.remove('pick'));SHAPE[k].classList.add('pick');
+  const list=(BYBLOCK[k]||[]).filter(([r,l])=>l.q>0&&vis(l));
+  bp.style.display='block';
+  bp.innerHTML=`<h3>Block ${esc(NICE[k]||k)} · ${MAPNAME[BLOCK[k]]} — ${list.length} stock line${list.length===1?'':'s'}, ${list.reduce((a,[r,l])=>a+l.q,0)} trees</h3>`+
+   (list.length?list.map(([r,l],i)=>`<div class="bp" data-i="${r.i}"><span class="dot" style="background:${COL[l.st]}"></span><span style="flex:1"><b>${esc(r.n)}</b> ${esc(r.g)}${r.h?' · '+esc(r.h)+'m':''}${num(r.r)?' · '+esc(money(r.r)):''} <span style="color:#6b776c">${esc(l.raw)}${l.d?' · '+esc(l.d):''}</span></span><b>×${l.q}</b></div>`).join(''):'<div class="bp">Nothing listed here in the stock sheet.</div>');
+  bp.querySelectorAll('.bp[data-i]').forEach(d=>d.onclick=()=>openRow(ROWS[+d.dataset.i]));
+  if(scroll){CARD[BLOCK[k]].scrollIntoView({behavior:'smooth',block:'start'})}else bp.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+/* ---------- unknown codes ---------- */
+function drawUnknown(){
+  const U={};ROWS.forEach(r=>r.L.forEach(l=>l.res.forEach(x=>{if(x.unknown)U[x.code]=(U[x.code]||0)+1})));
+  $('unklist').innerHTML='<p>These codes are in the stock sheet but aren\'t placed on the map yet:</p><div class="ulist">'+Object.entries(U).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span>${esc(k)} <b>${n}</b></span>`).join('')+'</div>';
+}
+/* ---------- live stock sheet ---------- */
+/* PARSER START */
+function parseCSV(text){
+  const out=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===','){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}
+    else f+=c}
+  if(f!==''||row.length){row.push(f);out.push(row)}
+  return out;
+}
+/* what each column header means */
+function colKind(h){
+  h=String(h||'').toLowerCase().replace(/\s+/g,' ').trim();
+  if(!h||/minimum|min\.? order|moq/.test(h))return null;
+  if(/^l\s*\d+$/.test(h))return 'loc';
+  if(/^q\s*\d+$/.test(h))return 'q';
+  if(/^d\s*\d+$/.test(h))return 'd';
+  if(/wholesale|trade|^w\/?s$|^\$\s*w/.test(h))return 'w';
+  if(/retail|rrp|price|^\$/.test(h))return 'r';
+  if(/common/.test(h))return 'c';
+  if(/botanical|species|latin|^(plant|tree)( name)?$|^name$|^variety|^cultivar/.test(h))return 'n';
+  if(/grade|pot size|container|^bag|^size$/.test(h))return 'g';
+  if(/height|^ht\b|^h\b/.test(h))return 'h';
+  if(/standard|^std|stem/.test(h))return 's';
+  if(/date|^due|^eta|ready by|when/.test(h))return 'd';
+  if(/production|^in ?prod|^i\s*\/?\s*p$|^prod/.test(h))return 'ip';
+  if(/^n\s*\/?\s*s$|not ?saleable|not for sale|unsaleable/.test(h))return 'ns';
+  if(/^o\s*\/?\s*h$|hold/.test(h))return 'oh';
+  if(/ready|avail|^rd$|in stock|saleable/.test(h))return 'rd';
+  if(/location|^locn?\b|block|^where/.test(h))return 'loc';
+  if(/qty|quantity|^no\.?$|^count$|^#$/.test(h))return 'q';
+  if(/type|category|^group/.test(h))return 'ty';
+  return null;
+}
+const TYPE_WORDS=/^(deciduous|evergreen|natives?|edibles?|exotics?|fruit trees?|conifers?|palms?|hedging|grasses|ferns)\b/i;
+/* grid = array of rows (arrays of text). Returns {trees, info} in the TREES format the app uses:
+   [name, common, grade, retail, height, std, ready, inProd, ns, onHold, type, [[loc,qty,date]…], wholesale] */
+function gridToTrees(grid){
+  grid=grid.map(r=>r.map(c=>String(c??'')));
+  // find the header row: the one in the first 20 rows that names the most known columns
+  let hi=-1,best=0;
+  for(let i=0;i<Math.min(20,grid.length);i++){const ks=grid[i].map(colKind);const sc=new Set(ks.filter(Boolean)).size;
+    if((ks.includes('n')||ks.includes('c'))&&ks.includes('g')&&sc>best){best=sc;hi=i}}
+  if(hi<0) throw new Error("Couldn't find the header row. The sheet needs columns for the tree name and the grade.");
+  const head=grid[hi],kinds=head.map(colKind),one={},locs=[];
+  kinds.forEach((k,i)=>{if(!k)return;if(k==='loc')locs.push({loc:i});else if((k==='q'||k==='d')&&locs.length&&locs[locs.length-1][k]==null&&i>locs[locs.length-1].loc)locs[locs.length-1][k]=i;else if(one[k]==null)one[k]=i});
+  // a qty/date column that came before any location column pairs with the first location
+  // the tree-name column often has no header: use the blank column left of Common name, else column A
+  if(one.n==null){let i=one.c!=null?one.c-1:0;while(i>0&&String(head[i]).trim())i--;one.n=Math.max(0,i)}
+  if(locs.length){['q','d'].forEach(k=>{if(locs[0][k]==null&&one[k]!=null){locs[0][k]=one[k];delete one[k]}})}
+  const cell=(r,k)=>one[k]==null?'':(r[one[k]]||'').trim();
+  const trees=[];let last=null,sec='',pendName=null,skipped=0;
+  for(let i=hi+1;i<grid.length;i++){const r=grid[i];
+    if(!r.some(c=>c.trim()))continue;
+    if(String(head[one.n]).trim()&&(r[one.n]||'').trim().toLowerCase()===String(head[one.n]).trim().toLowerCase())continue; // repeated header
+    const n=cell(r,'n'),g=cell(r,'g');
+    const L=[];locs.forEach(p=>{
+      const ls=(r[p.loc]||'').split(/\r?\n/),qs=p.q!=null?(r[p.q]||'').split(/\r?\n/):[],ds=p.d!=null?(r[p.d]||'').split(/\r?\n/):[];
+      const m=Math.max(ls.length,qs.length);
+      for(let j=0;j<m;j++){const l=(ls[j]||'').trim(),q=(qs[j]||'').trim(),d=(ds[j]||'').trim();if(l||q)L.push([l,q,d])}});
+    const filled=r.filter(c=>c.trim()).length;
+    if(!g&&!L.length){ // a heading row: a section like "Deciduous", or a name sitting on its own line
+      if(filled===1){const t=r.find(c=>c.trim()).trim();if(TYPE_WORDS.test(t)&&one.ty==null)sec=t.replace(/s$/i,'');else if(n){pendName=[n,cell(r,'c')]}}
+      else if(n){pendName=[n,cell(r,'c')]}else skipped++;
+      continue}
+    if(g||n){
+      const inherit=!n&&(last||pendName);
+      const name=n||(pendName?pendName[0]:last?last[0]:'');
+      if(!name){skipped++;continue}
+      const common=cell(r,'c')||(n?'':(pendName?pendName[1]:last?last[1]:''));
+      if(n)pendName=null;
+      const ty=cell(r,'ty')||(inherit&&last?last[10]:'')||sec;
+      last=[name,common,g,cell(r,'r'),cell(r,'h'),cell(r,'s'),cell(r,'rd'),cell(r,'ip'),cell(r,'ns'),cell(r,'oh'),ty,L,cell(r,'w')];
+      trees.push(last);
+    }else if(last){last[11].push(...L)}   // extra location lines for the row above
+    else skipped++;
+  }
+  const names={n:'Tree name',c:'Common name',g:'Grade',h:'Height',s:'Standard',rd:'Ready',ip:'In production',ns:'N/S',oh:'On hold',ty:'Type',r:'Retail',w:'Wholesale'};
+  const colName=i=>String(head[i]||'').trim()||'column '+(i<26?String.fromCharCode(65+i):'#'+(i+1));
+  const found=Object.keys(names).map(k=>({k,label:names[k],col:one[k]!=null?colName(one[k]):null}));
+  return {trees,info:{headerRow:hi+1,found,locCols:locs.map(p=>({loc:head[p.loc],q:p.q!=null?head[p.q]:null,d:p.d!=null?head[p.d]:null})),skipped}};
+}
+/* PARSER END */
+
+/* turn whatever link was pasted into something we can download */
+function sourcesFor(u){
+  u=(u||'').trim();if(!u)return [];
+  if(/script\.google(usercontent)?\.com/.test(u))return [{kind:'json',url:u+(u.includes('?')?'&':'?')+'format=json'}];
+  const gid=(u.match(/[#&?]gid=(\d+)/)||[])[1],gp=gid?'&gid='+gid:'';
+  let m=u.match(/\/spreadsheets\/d\/e\/([\w-]+)/);
+  if(m)return [{kind:'csv',url:`https://docs.google.com/spreadsheets/d/e/${m[1]}/pub?output=csv${gid?'&single=true'+gp:''}`}];
+  m=u.match(/\/spreadsheets\/d\/([\w-]+)/);
+  if(m)return [{kind:'csv',url:`https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv${gp}`},
+               {kind:'csv',url:`https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv${gp}`,gviz:true}];
+  if(/^https?:\/\//.test(u))return [{kind:/json|exec/.test(u)?'json':'csv',url:u}];
+  return [];
+}
+const SRC_KEY='tf.sheetUrl';
+const APPS_SCRIPT=!!(window.google&&google.script&&google.script.run);
+let SRC={state:'loading',when:null,info:null,warn:'',name:''},loading=false;
+const sheetLink=()=>store.get(SRC_KEY,'')||STOCK_SHEET_URL;
+/* Inside Claude: read the sheet through the viewer's Google Sheets connector (read-only tools only) */
+const IN_CLAUDE=!!(window.claude&&typeof window.claude.use==='function');
+const GS='Google Sheets';
+function sheetIds(){const u=sheetLink();return {id:(u.match(/\/spreadsheets\/d\/([\w-]+)/)||[])[1],gid:+((u.match(/[#&?]gid=(\d+)/)||[])[1]||0)}}
+function findDeep(o,test,seen=new Set()){if(!o||typeof o!=='object'||seen.has(o))return null;seen.add(o);if(test(o))return o;
+  for(const v of Array.isArray(o)?o:Object.values(o)){const r=findDeep(v,test,seen);if(r)return r}return null}
+function payloadOf(res){let p=res&&res.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}
+  if(p&&typeof p==='object')return p;
+  for(const b of (res&&res.content)||[]){if(b.type==='text'){try{return JSON.parse(b.text)}catch(e){}}}return p}
+function argsFor(schema,vals){const props=Object.keys((schema&&schema.properties)||{}),a={};
+  for(const [re,v] of vals){const k=props.find(p=>re.test(p));if(k&&v!=null)a[k]=v}return a}
+let MCP=null;
+async function gridViaConnector(){
+  if(!MCP)MCP=await Promise.race([window.claude.use('mcp'),new Promise(r=>setTimeout(()=>r(null),15000))]);
+  if(!MCP)throw new Error('Google Sheets connector isn\'t available here.');
+  const {id,gid}=sheetIds();
+  const call=async(tool,guess,vals)=>{
+    try{return payloadOf(await MCP.callTool(GS,tool,guess))}
+    catch(e){if(e.code!=='tool_error'&&e.code!=='bad_request')throw e;
+      let d=null;try{d=await MCP.describeTool(GS,tool)}catch(_){}
+      if(!d)throw e;return payloadOf(await MCP.callTool(GS,tool,argsFor(d.inputSchema,vals)))}};
+  const meta=await call('get_spreadsheet',{spreadsheetId:id},[[/spreadsheet.?id|^id$|file.?id/i,id]]);
+  const sh=findDeep(meta,o=>o.sheetId===gid||o.sheet_id===gid||o.gid===gid)||{};
+  const title=sh.title||(sh.properties&&sh.properties.title)||(findDeep(meta,o=>typeof o.title==='string'&&('sheetId' in o||'sheet_id' in o))||{}).title;
+  const range=title?`'${title.replace(/'/g,"''")}'`:'A:ZZ';
+  const vals=await call('get_values',{spreadsheetId:id,range},[[/spreadsheet.?id|^id$|file.?id/i,id],[/range|a1/i,range],[/render|value.?render/i,'FORMATTED_VALUE']]);
+  const grid=Array.isArray(vals)&&Array.isArray(vals[0])?vals:(findDeep(vals,o=>Array.isArray(o.values))||{}).values||findDeep(vals,o=>Array.isArray(o)&&o.length>1&&o.every(Array.isArray));
+  if(!grid)throw new Error('The connector answered, but not with sheet rows.');
+  const name=(findDeep(meta,o=>o.properties&&typeof o.properties.title==='string'&&!('sheetId' in o.properties))||{properties:{}}).properties.title;
+  return {grid:grid.map(r=>r.map(c=>c==null?'':String(c))),name:(name?name+' · ':'')+(title||''),gviz:false};
+}
+function niceMcpErr(e){const c=e&&e.code;
+  if(c==='server_not_connected'||c==='selection_required')return 'Google Sheets isn\'t connected. Connect it in claude.ai Settings → Connectors, then tap Refresh.';
+  if(c==='needs_reauth')return 'Google Sheets needs signing in again: reconnect it in claude.ai Settings → Connectors.';
+  if(c==='not_in_manifest'||c==='blocked_by_policy')return 'This page isn\'t allowed to use Google Sheets for you.';
+  return (e&&e.message)||String(e)}
+async function fetchGrid(){
+  if(IN_CLAUDE){try{return await gridViaConnector()}catch(e){throw new Error(niceMcpErr(e))}}
+  if(APPS_SCRIPT)return new Promise((ok,no)=>google.script.run.withSuccessHandler(r=>ok(r)).withFailureHandler(e=>no(new Error(e.message||e))).getStock());
+  const list=sourcesFor(sheetLink());
+  if(!list.length)throw new Error('nolink');
+  let err;
+  for(const s of list){
+    try{const res=await fetch(s.url,{cache:'no-store',redirect:'follow'});
+      if(!res.ok)throw new Error('The sheet answered '+res.status+(res.status===401||res.status===403?' (it isn\'t shared for viewing)':''));
+      const txt=await res.text();
+      if(/^\s*</.test(txt))throw new Error("Google sent a sign-in page instead of the sheet: it isn't shared for viewing yet.");
+      if(s.kind==='json'){const j=JSON.parse(txt);return {grid:j.grid||j,name:j.name||'',gviz:false}}
+      return {grid:parseCSV(txt),gviz:!!s.gviz}}
+    catch(e){err=/fetch|network|load failed/i.test(e.message)?new Error("Google didn't let the app read it. Usually the sheet isn't shared for viewing yet, or you're offline."):e}}
+  throw err;
+}
+function loadSnapshot(){return new Promise(ok=>{
+  if(window.TREES)return ok(true);
+  if(!SNAPSHOT_FILE||APPS_SCRIPT)return ok(false);
+  const sc=document.createElement('script');sc.src=SNAPSHOT_FILE;sc.onload=()=>ok(!!window.TREES);sc.onerror=()=>ok(false);document.head.appendChild(sc)})}
+/* ---------- whole-nursery totals (sheet columns READY, I/P, N/S, O/H) ---------- */
+let totPick=null;
+function drawTotals(){
+  const K=[['rd','Ready',COL.av],['ip','In production',COL.pr],['ns','N/S',COL.ns],['oh','On hold',COL.oh]];
+  const sum=k=>ROWS.reduce((a,r)=>a+n0(r[k]),0);
+  $('totsum').innerHTML=K.map(([k,l,c])=>`<div data-k="${k}" role="button" tabindex="0" class="${totPick===k?'on':''}" style="background:${c}"><b>${sum(k).toLocaleString()}</b><small>${l}${k==='ns'||k==='oh'?' · tap for list':''}</small></div>`).join('');
+  const L=$('totlist');
+  if(totPick==='ns'||totPick==='oh'){const rows=ROWS.filter(r=>n0(r[totPick])>0).sort((a,b)=>n0(b[totPick])-n0(a[totPick])||a.n.localeCompare(b.n));
+    L.innerHTML=`<p class="src">${rows.length} stock lines ${totPick==='ns'?'have N/S trees':'have trees on hold'}. Tap one to see where they are.</p>`+
+      rows.map(r=>`<div class="bp" data-i="${r.i}"><span class="dot" style="background:${COL[totPick]}"></span><span style="flex:1"><b>${esc(r.n)}</b> ${esc(r.g)}${r.h?' · '+esc(r.h)+'m':''}${num(r.r)?' · '+esc(money(r.r)):''}</span><b>×${n0(r[totPick])}</b></div>`).join('');
+    L.querySelectorAll('.bp[data-i]').forEach(d=>d.onclick=()=>openRow(ROWS[+d.dataset.i]));}
+  else L.innerHTML='';
+}
+$('totsum').addEventListener('click',e=>{const d=e.target.closest('[data-k]');if(!d)return;const k=d.dataset.k;totPick=(k==='ns'||k==='oh')&&totPick!==k?k:null;drawTotals()});
+function applyTrees(trees){
+  const keep=cur.sp?{n:cur.sp.n,g:cur.g,h:cur.h,s:cur.s}:null;
+  T=trees;buildIndex();drawUnknown();drawTotals();
+  if(keep&&SPECIES[keep.n]){const rows=SPECIES[keep.n].rows;
+    chooseSpecies(keep.n,true);
+    if(keep.g!=null&&rows.some(r=>r.g===keep.g)){const okH=keep.h==='*'||rows.some(r=>r.g===keep.g&&r.h===keep.h);
+      chooseGrade(keep.g,okH?keep.h:'*',okH?keep.s:null)}else update();}
+  else if(keep)reset();
+  if(qEl.value.trim())qEl.dispatchEvent(new Event('input'));
+}
+async function loadStock(manual){
+  if(loading)return;loading=true;setLive('Loading…','');
+  try{const r=await fetchGrid();const {trees,info}=gridToTrees(r.grid);
+    if(!trees.length)throw new Error('The sheet loaded but no tree rows were found under the header.');
+    SRC={state:'live',when:new Date(),info,name:r.name||'',warn:r.gviz?'Loaded through Google\'s chart feed, which can blank out cells in columns that mix numbers and text (e.g. heights like "1.5-2" next to "2"). Publish the tab to the web as CSV for exact values.':''};
+    applyTrees(trees);if(manual)toast('Stock sheet reloaded · '+trees.length+' lines');}
+  catch(e){
+    const had=SRC.state==='live';
+    SRC={...SRC,state:had?'live':'err',err:e.message==='nolink'?'nolink':e.message};
+    if(!had){const ok=await loadSnapshot();if(ok){applyTrees(window.TREES);SRC.state='snap'}}
+    if(manual||had)toast(had?'Couldn\'t refresh, still showing the last load':'Couldn\'t load the live sheet');}
+  loading=false;drawSource();
+}
+function hm(d){return d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}
+function setLive(t,cls){const e=$('live');e.className='live '+cls;$('liveTxt').textContent=t}
+function drawSource(){
+  const s=SRC,bar=$('srcbar'),snapDate=(window.STOCK_SOURCE&&window.STOCK_SOURCE.date)||'';
+  if(s.state==='live')setLive('Live · '+hm(s.when),'ok');
+  else if(s.state==='snap')setLive('Snapshot'+(snapDate?' '+snapDate:''),'old');
+  else setLive('No stock data','err');
+  if(s.state==='live'){bar.style.display='none'}
+  else{bar.style.display='block';
+    bar.innerHTML=(s.err==='nolink'?'<b>Not connected to the live stock sheet yet.</b> ':'<b>Couldn\'t reach the live stock sheet.</b> '+esc(s.err)+' ')+
+      (s.state==='snap'?'Showing the saved snapshot'+(snapDate?' from '+esc(snapDate):'')+'. ':'')+
+      (APPS_SCRIPT||IN_CLAUDE?'':'<button class="link" id="openSrc">Connect the sheet</button>');
+    const o=$('openSrc');if(o)o.onclick=()=>{$('srcdet').open=true;$('srcdet').scrollIntoView({behavior:'smooth'});$('sheetUrl').focus()}}
+  const i=s.info;
+  $('srcinfo').innerHTML=(s.state==='live'?`<p>Reading <b>${esc(s.name||'the stock sheet')}</b>: ${ROWS.length} stock lines, last loaded ${hm(s.when)}. Header found on row ${i.headerRow}.</p>
+    <div class="cols">${i.found.map(f=>`<span class="${f.col?'':'miss'}">${esc(f.label)}: ${f.col?'“'+esc(f.col)+'”':'not found'}</span>`).join('')}</div>
+    <div class="cols">${i.locCols.length?i.locCols.map(l=>`<span>Location “${esc(l.loc)}” · qty ${l.q?'“'+esc(l.q)+'”':'<b>none</b>'} · date ${l.d?'“'+esc(l.d)+'”':'none'}</span>`).join(''):'<span class="miss">No location column found, so nothing can be shown on the maps</span>'}</div>
+    ${s.warn?`<p class="warn">${esc(s.warn)}</p>`:''}`:'')+
+    (APPS_SCRIPT?'<p>This copy runs inside the sheet\'s Apps Script and always reads it directly.</p>':IN_CLAUDE?'<p>Inside Claude, this page reads the sheet through your Google Sheets connector, using read-only tools only.</p>':'');
+  $('srcform').style.display=APPS_SCRIPT||IN_CLAUDE?'none':'';
+  if(document.activeElement!==$('sheetUrl'))$('sheetUrl').value=store.get(SRC_KEY,'')||STOCK_SHEET_URL;
+}
+$('saveSrc').onclick=()=>{const v=$('sheetUrl').value.trim();
+  if(v&&!sourcesFor(v).length){toast('That doesn\'t look like a Google Sheets link');return}
+  if(v&&v!==STOCK_SHEET_URL)store.set(SRC_KEY,v);else store.del(SRC_KEY);SRC.state='loading';loadStock(true)};
+$('clearSrc').onclick=()=>{store.del(SRC_KEY);$('sheetUrl').value=STOCK_SHEET_URL;loadStock(true)};
+$('refresh').onclick=()=>loadStock(true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SRC.when&&Date.now()-SRC.when>AUTO_REFRESH_MIN*6e4)loadStock()});
+setInterval(()=>{if(!document.hidden)loadStock()},AUTO_REFRESH_MIN*6e4);
+drawUnknown();loadStock();
+
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

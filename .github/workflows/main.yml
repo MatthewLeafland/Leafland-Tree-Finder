@@ -1,0 +1,94 @@
+name: Build Tree Finder APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Gather the app files
+        run: |
+          # Works with a www/ folder, or with index.html, maps.js and snapshot.js uploaded straight into the repo
+          if [ ! -f www/index.html ]; then
+            mkdir -p www
+            for f in index.html maps.js snapshot.js; do [ -f "$f" ] && cp "$f" www/; done
+          fi
+          test -f www/index.html || { echo "::error::Upload index.html, maps.js and snapshot.js first"; exit 1; }
+          test -f www/maps.js   || { echo "::error::maps.js is missing"; exit 1; }
+          # keep the header clear of the phone's status bar
+          grep -q 'viewport-fit' www/index.html || sed -i 's/initial-scale=1">/initial-scale=1, viewport-fit=cover">/' www/index.html
+          sed -i 's/header{background:var(--brand);color:#fff;padding:10px 14px;/header{background:var(--brand);color:#fff;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 10px) 14px 10px;/' www/index.html
+          [ -f package.json ] || echo '{"name":"leafland-tree-finder","version":"1.0.0","private":true}' > package.json
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "nz.co.leafland.treefinder",
+            "appName": "Tree Finder",
+            "webDir": "www",
+            "plugins": { "CapacitorHttp": { "enabled": true } },
+            "android": { "backgroundColor": "#24603a" }
+          }
+          EOF
+
+      - name: Install Capacitor
+        run: npm install @capacitor/core@8.7.1 @capacitor/cli@8.7.1 @capacitor/android@8.7.1
+
+      - name: Create the Android project
+        run: |
+          npx cap add android
+          if [ -f scripts/android-icons.sh ]; then chmod +x scripts/android-icons.sh; ./scripts/android-icons.sh; fi
+          npx cap sync android
+
+      - name: Signing key (the same one every build, so updates install over the old app)
+        run: |
+          if [ ! -f android-assets/debug.keystore ]; then
+            mkdir -p android-assets
+            keytool -genkeypair -keystore android-assets/debug.keystore -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add android-assets/debug.keystore
+            git commit -m "Add app signing key [skip ci]"
+            git push
+          fi
+          mkdir -p ~/.android
+          cp android-assets/debug.keystore ~/.android/debug.keystore
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../TreeFinder.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TreeFinder-apk
+          path: TreeFinder.apk
+
+      - name: Put the APK on the Releases page
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Tree Finder build ${{ github.run_number }}
+          body: Open this page on an Android phone, tap TreeFinder.apk, and install it. New builds install over the old app.
+          files: TreeFinder.apk
+          make_latest: true
